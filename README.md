@@ -29,10 +29,12 @@ Here is the **project structure** 👇
 │       ├── start-kafka.sh  # 🆙 Initialization script for Kafka.
 │       └── *.properties    # 📝 Kafka properties with custom configs.
 └── scripts/
-    └── *.sh                # ⚙️ Some scripts to propagate some random data.
+    ├── *.sh                # ⚙️ Some scripts to propagate some random data.
+    └── data/               # 🗂️ Data model, event format and static mock data.
 ```
 
 > 💡 More details about the **scripts** [here](./scripts/README.md).  
+> 💡 More details about the **mock data** [here](./scripts/data/README.md).  
 > 💡 More details about **releasing a new image** [here](./.docs/CONTRIBUTING.md).
 
 ## Try It Out 🍩
