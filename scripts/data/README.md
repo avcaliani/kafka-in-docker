@@ -98,7 +98,7 @@ erDiagram
 ## Event Format
 
 The files are [JSON Lines](https://jsonlines.org): one event per line, each one saying what changed in a table row.  
-The format follows [Debezium's PostgreSQL events](https://debezium.io/documentation/reference/stable/connectors/postgresql.html#postgresql-events), a tool that reads changes from a database and publishes them as messages.
+The events have the same shape as the ones [Debezium](https://debezium.io/documentation/reference/stable/connectors/postgresql.html#postgresql-events) sends when it reads changes from a PostgreSQL database.
 
 <details>
 <summary>Event Fields 👇</summary>
@@ -108,25 +108,34 @@ The format follows [Debezium's PostgreSQL events](https://debezium.io/documentat
 | `before` | Full row before the change, `null` on `r` and `c` |
 | `after` | Full row after the change, `null` on `d` |
 | `op` | What happened to the row, see [Operations](#operations) |
-| `ts_ms` | When the event was captured, epoch milliseconds |
-| `source.connector` | Always `postgresql` |
+| `ts_ms`, `ts_us`, `ts_ns` | When Debezium processed the event, in milli, micro and nanoseconds since 1970-01-01 |
+| `transaction` | Transaction details, always `null` (off by default in Debezium) |
+| `source.version`, `source.connector` | Debezium version and connector type |
 | `source.name`, `source.db` | `kwik_e_mart` for users, products, employees and sales. `kwik_e_chain` for transactions |
-| `source.schema` | Always `public` |
-| `source.table` | `users`, `products`, `employees`, `sales` or `transactions` |
-| `source.lsn` | Position in the database log. A bigger number means a later change |
-| `source.ts_ms` | When the row changed in the database, epoch milliseconds |
+| `source.schema`, `source.table` | Table the row belongs to |
+| `source.ts_ms`, `source.ts_us`, `source.ts_ns` | When the row changed in the database |
+| `source.snapshot` | `"false"` for normal changes. Snapshot rows have `"true"`, or a text marking the first and last ones |
+| `source.lsn` | Position in the database log. A bigger number means a later change, and all snapshot rows share the same one |
+| `source.sequence` | Last committed position and current position in the log, as text |
+| `source.txId` | Database transaction that made the change |
+| `source.xmin` | Always `null` (off by default in Debezium) |
+
+Dates, like `birth_date`, are the number of days since 1970-01-01. This is the Debezium default.  
+Timestamps, like `sale_ts`, are text in UTC (`2026-04-01T10:00:00Z`).
 
 </details>
 
 <details>
-<summary>Differences from the real Debezium 👇</summary>
+<summary>Debezium settings that give this format 👇</summary>
 
-- Only the event value is stored: no message key, and no `schema` / `payload` wrapper.
-- No tombstones (the extra empty message sent after a delete).
-- Dates are strings. By default, Debezium sends the number of days since 1970-01-01.
-- Decimals are plain numbers. By default, Debezium sends them as encoded bytes.
-- `source` has only the fields listed above.
-- `before` is always the full row. In PostgreSQL this needs `REPLICA IDENTITY FULL`.
+| Setting | Value | Effect |
+| --- | --- | --- |
+| `decimal.handling.mode` | `double` | Decimals are JSON numbers, instead of encoded bytes |
+| `tombstones.on.delete` | `false` | No extra empty message after a delete |
+| `value.converter.schemas.enable` | `false` | No `schema` block repeated in every message |
+| `REPLICA IDENTITY` (PostgreSQL) | `FULL` | `before` has the full row |
+
+Everything else is the default. The files have only the message value, not the key.
 
 </details>
 
