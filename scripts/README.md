@@ -67,3 +67,10 @@ docker compose exec \
     -e MESSAGE_INTERVAL="0.1" \
     kafka-dev /opt/scripts/donu-transactions.sh
 ```
+
+### 03 - Mock Data 🗂️
+
+The [data](./data/README.md) folder has the data model, the event format (Debezium style JSON Lines) and the static users, products and employees.  
+In the container, it is available at `/opt/scripts/data`.
+
+> 💡 `donu-transactions.sh` doesn't use this data yet, its user ids come from `users.csv`.
