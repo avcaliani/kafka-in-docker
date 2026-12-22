@@ -92,8 +92,9 @@ erDiagram
 
 </details>
 
-- The same person can be a user and an employee (e.g. Apu). Each table has its own id, and nothing links them.
-- `transaction_id` is the sha256 of `from::to::amount::timestamp`. Write the amount as a plain decimal, without trailing zeros or exponent (`7.5`, not `7.50000`).
+> [!NOTE]
+> - The same person can be a user and an employee (e.g. Apu). Each table has its own id, and nothing links them.
+> - `transaction_id` is the sha256 of `from::to::amount::timestamp`. Write the amount as a plain decimal, without trailing zeros or exponent (`7.5`, not `7.50000`).
 
 ## Event Format
 
