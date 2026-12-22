@@ -100,11 +100,14 @@ erDiagram
 The files are [JSON Lines](https://jsonlines.org): one event per line, each one saying what changed in a table row.  
 The format follows [Debezium's PostgreSQL events](https://debezium.io/documentation/reference/stable/connectors/postgresql.html#postgresql-events), a tool that reads changes from a database and publishes them as messages.
 
+<details>
+<summary>Event Fields 👇</summary>
+
 | Field | What it is |
 | --- | --- |
 | `before` | Full row before the change, `null` on `r` and `c` |
 | `after` | Full row after the change, `null` on `d` |
-| `op` | `r` = snapshot (row already existed), `c` = insert, `u` = update, `d` = delete |
+| `op` | What happened to the row, see [Operations](#operations) |
 | `ts_ms` | When the event was captured, epoch milliseconds |
 | `source.connector` | Always `postgresql` |
 | `source.name`, `source.db` | `kwik_e_mart` for users, products, employees and sales. `kwik_e_chain` for transactions |
@@ -113,13 +116,7 @@ The format follows [Debezium's PostgreSQL events](https://debezium.io/documentat
 | `source.lsn` | Position in the database log. A bigger number means a later change |
 | `source.ts_ms` | When the row changed in the database, epoch milliseconds |
 
-### Rules
-
-- **Order:** files are sorted by `source.lsn`. Only compare it between events of the same table.
-- **Decimals:** JSON numbers (`12.5`). Declare the column as `DECIMAL` when reading, because letting the reader guess the type gives you a float.
-- **Dates:** `YYYY-MM-DD` strings.
-- **Timestamps:** ISO 8601 strings in UTC (`2026-04-01T10:00:00Z`).
-- **Business time is not change time:** `sale_ts` is when the sale happened, `source.ts_ms` is when the row changed. A sale from April can be fixed in June.
+</details>
 
 <details>
 <summary>Differences from the real Debezium 👇</summary>
@@ -133,140 +130,19 @@ The format follows [Debezium's PostgreSQL events](https://debezium.io/documentat
 
 </details>
 
-### Examples
+### Operations
 
-<details>
-<summary>Snapshot (<code>r</code>) 👇</summary>
+The `op` field says what happened to the row:
 
-```json
-{
-  "before": null,
-  "after": {
-    "product_id": "4edc9de3-8177-47d9-b1dc-e6b08a8ed686",
-    "product_name": "Squishee",
-    "category": "beverages",
-    "base_price": 1.99
-  },
-  "source": {
-    "connector": "postgresql",
-    "name": "kwik_e_mart",
-    "db": "kwik_e_mart",
-    "schema": "public",
-    "table": "products",
-    "lsn": 1501,
-    "ts_ms": 1774915200000
-  },
-  "op": "r",
-  "ts_ms": 1774915200100
-}
-```
+- `r` (read): the row already existed when the snapshot was taken.
+- `c` (create): a new row was inserted.
+- `u` (update): an existing row changed.
+- `d` (delete): the row was removed.
 
-</details>
+## Ids That Are Safe to Use
 
-<details>
-<summary>Insert (<code>c</code>) 👇</summary>
-
-```json
-{
-  "before": null,
-  "after": {
-    "product_id": "ddf8b729-2c63-4154-8698-5eaa67f43bb2",
-    "product_name": "Tomacco Juice",
-    "category": "beverages",
-    "base_price": 3.29
-  },
-  "source": {
-    "connector": "postgresql",
-    "name": "kwik_e_mart",
-    "db": "kwik_e_mart",
-    "schema": "public",
-    "table": "products",
-    "lsn": 1566,
-    "ts_ms": 1777883400000
-  },
-  "op": "c",
-  "ts_ms": 1777883400100
-}
-```
-
-</details>
-
-<details>
-<summary>Update (<code>u</code>) 👇</summary>
-
-```json
-{
-  "before": {
-    "product_id": "4edc9de3-8177-47d9-b1dc-e6b08a8ed686",
-    "product_name": "Squishee",
-    "category": "beverages",
-    "base_price": 1.99
-  },
-  "after": {
-    "product_id": "4edc9de3-8177-47d9-b1dc-e6b08a8ed686",
-    "product_name": "Squishee",
-    "category": "beverages",
-    "base_price": 2.19
-  },
-  "source": {
-    "connector": "postgresql",
-    "name": "kwik_e_mart",
-    "db": "kwik_e_mart",
-    "schema": "public",
-    "table": "products",
-    "lsn": 1562,
-    "ts_ms": 1775725200000
-  },
-  "op": "u",
-  "ts_ms": 1775725200100
-}
-```
-
-</details>
-
-<details>
-<summary>Delete (<code>d</code>) 👇</summary>
-
-```json
-{
-  "before": {
-    "product_id": "df98c996-4a28-4ef2-8553-845c0d9cb368",
-    "product_name": "Powersauce Bar",
-    "category": "snacks",
-    "base_price": 2.49
-  },
-  "after": null,
-  "source": {
-    "connector": "postgresql",
-    "name": "kwik_e_mart",
-    "db": "kwik_e_mart",
-    "schema": "public",
-    "table": "products",
-    "lsn": 1573,
-    "ts_ms": 1779958800000
-  },
-  "op": "d",
-  "ts_ms": 1779958800100
-}
-```
-
-</details>
-
-## Static Data
-
-The snapshot is from `2026-03-31T00:00:00Z`, and the changes happen from April to June 2026.
-
-| File | Snapshot `r` | Updates `u` | Inserts `c` | Deletes `d` | Lines | Rows after all events |
-| --- | --- | --- | --- | --- | --- | --- |
-| `users.jsonl` | 500 | 5 | 2 | 2 | 509 | 500 |
-| `products.jsonl` | 50 | 3 | 1 | 1 | 55 | 50 |
-| `employees.jsonl` | 10 | 1 | 1 | 1 | 13 | 10 |
-
-- Users are characters from the show plus invented residents, who have a common first name and a surname from the show.
-- These files have only valid events. Duplicates, replays and broken data are not covered here.
-
-> ⚠️ **Generating sales or transactions?** Only use ids that are in the snapshot (`op = r`) and are never deleted.  
-> This way every id exists at any date, and the joins always work.
+Generating sales or transactions? Only use ids that are in the snapshot (`op = r`) and are never deleted.  
+This way every id exists at any date, and the joins always work.
 
 ```bash
 # Ids that are safe to use 👇
