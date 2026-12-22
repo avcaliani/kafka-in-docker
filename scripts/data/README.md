@@ -107,7 +107,7 @@ The events have the same shape as the ones [Debezium](https://debezium.io/docume
 | --- | --- |
 | `before` | Full row before the change, `null` on `r` and `c` |
 | `after` | Full row after the change, `null` on `d` |
-| `op` | What happened to the row, see [Operations](#operations) |
+| `op` | What happened to the row, see Operations below |
 | `ts_ms`, `ts_us`, `ts_ns` | When Debezium processed the event, in milli, micro and nanoseconds since 1970-01-01 |
 | `transaction` | Transaction details, always `null` (off by default in Debezium) |
 | `source.version`, `source.connector` | Debezium version and connector type |
@@ -139,14 +139,17 @@ Everything else is the default. The files have only the message value, not the k
 
 </details>
 
-### Operations
+<details>
+<summary>Operations 👇</summary>
 
-The `op` field says what happened to the row:
+```text
+r = read    (row was already there at the snapshot)
+c = create  (new row)
+u = update  (row changed)
+d = delete  (row removed)
+```
 
-- `r` (read): the row already existed when the snapshot was taken.
-- `c` (create): a new row was inserted.
-- `u` (update): an existing row changed.
-- `d` (delete): the row was removed.
+</details>
 
 ## Ids That Are Safe to Use
 
